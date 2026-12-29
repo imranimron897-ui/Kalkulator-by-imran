@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kalkulator v4 — SKAYLAN Dark Neon</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --panel: #0f1219;
+      --panel-2: #161a24;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f6;
+      --muted: #7b8494;
+      --accent: #00f2fe;
+      --accent-2: #a855f7;
+      --danger: #ff3b5c;
+      --ok: #00e676;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: #050507;
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .calc {
+      width: 100%;
+      max-width: 400px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+    }
+
+    .brand span {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .screen {
+      background: #080a0f;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 15px;
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .expr {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .result {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .toast-copy {
+      font-size: 10px;
+      color: var(--ok);
+      min-height: 14px;
+      text-align: left;
+    }
+
+    .history-box {
+      display: none;
+      background: #080a0f;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      max-height: 136px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+
+    .history-box.show {
+      display: block;
+    }
+
+    .hist-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hist-clear {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hist-item {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .hist-item:last-child {
+      border-bottom: none;
+    }
+
+    .hist-item strong {
+      color: var(--accent);
+      display: block;
+      font-size: 13px;
+    }
+
+    .extra-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    button.key {
+      height: 54px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.07s ease;
+    }
+
+    button.key.mini {
+      height: 40px;
+      font-size: 13px;
+      border-radius: 11px;
+      color: #c4b5fd;
+      background: #141622;
+    }
+
+    button.key:active {
+      transform: scale(0.95);
+    }
+
+    button.key.op {
+      color: #d8b4fe;
+      background: #1a1526;
+    }
+
+    button.key.fn {
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    button.key.clr {
+      color: var(--danger);
+      font-size: 15px;
+    }
+
+    button.key.eq {
+      background: var(--accent);
+      color: #050507;
+      border-color: transparent;
+    }
+
+    button.key.zero {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <div class="top">
+      <div class="brand">
+        <h1>KALKULATOR v4</h1>
+        <span>SKAYLAN &bull; Dark Edition</span>
+      </div>
+      <div class="top-actions">
+        <button class="chip-btn" id="copyBtn">Salin</button>
+        <button class="chip-btn" id="toggleHistBtn">Riwayat</button>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="toast-copy" id="copyNotice"></div>
+      <div class="expr" id="exprText"></div>
+      <div class="result" id="resultText">0</div>
+    </div>
+
+    <div class="history-box" id="historyBox">
+      <div class="hist-head">
+        <span>Riwayat Tersimpan</span>
+        <button class="hist-clear" id="clearHistBtn">Hapus</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+
+    <div class="extra-bar">
+      <button class="key mini" data-val="(">(</button>
+      <button class="key mini" data-val=")">)</button>
+      <button class="key mini" data-val="**">xʸ</button>
+      <button class="key mini" data-action="sqrt">√x</button>
+    </div>
+
+    <div class="keypad">
+      <button class="key clr" data-action="clear">C</button>
+      <button class="key fn" data-action="del">⌫</button>
+      <button class="key fn" data-action="pct">%</button>
+      <button class="key op" data-val="/">÷</button>
+
+      <button class="key" data-val="7">7</button>
+      <button class="key" data-val="8">8</button>
+      <button class="key" data-val="9">9</button>
+      <button class="key op" data-val="*">×</button>
+
+      <button class="key" data-val="4">4</button>
+      <button class="key" data-val="5">5</button>
+      <button class="key" data-val="6">6</button>
+      <button class="key op" data-val="-">−</button>
+
+      <button class="key" data-val="1">1</button>
+      <button class="key" data-val="2">2</button>
+      <button class="key" data-val="3">3</button>
+      <button class="key op" data-val="+">+</button>
+
+      <button class="key zero" data-val="0">0</button>
+      <button class="key" data-val=".">.</button>
+      <button class="key eq" data-action="eq">=</button>
+    </div>
+  </div>
+
+  <script>
+    const HIST_KEY = "skaylan_calc_v4_history";
+    const exprEl = document.getElementById("exprText");
+    const resultEl = document.getElementById("resultText");
+    const copyNoticeEl = document.getElementById("copyNotice");
+    const historyBoxEl = document.getElementById("historyBox");
+    const historyListEl = document.getElementById("historyList");
+    const toggleHistBtn = document.getElementById("toggleHistBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const clearHistBtn = document.getElementById("clearHistBtn");
+
+    let expr = "";
+    let justEvaluated = false;
+    let historyItems = [];
+
+    try {
+      historyItems = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+    } catch {
+      historyItems = [];
+    }
+
+    const OPS = ["+", "-", "*", "/"];
+
+    function formatDisplayExpr(raw) {
+      return raw
+        .replace(/\*\*/g, "^")
+        .replace(/\*/g, "×")
+        .replace(/\//g, "÷")
+        .replace(/-/g, "−");
+    }
+
+    function formatNum(n) {
+      if (!Number.isFinite(n)) return "Error";
+      const rounded = Math.round(n * 1e10) / 1e10;
+      return String(rounded);
+    }
+
+    function safeEval(raw) {
+      if (!raw) return null;
+      let cleaned = raw.replace(/\s+/g, "");
+      while (cleaned.length > 0 && (OPS.includes(cleaned[cleaned.length - 1]) || cleaned.endsWith("**"))) {
+        cleaned = cleaned.endsWith("**") ? cleaned.slice(0, -2) : cleaned.slice(0, -1);
+      }
+      const openCount = (cleaned.match(/\(/g) || []).length;
+      const closeCount = (cleaned.match(/\)/g) || []).length;
+      if (openCount > closeCount) {
+        cleaned += ")".repeat(openCount - closeCount);
+      }
+      if (!cleaned || !/^[0-9+\-*/().]+$/.test(cleaned)) return null;
+      try {
+        const val = Function('"use strict"; return (' + cleaned + ')')();
+        if (typeof val !== "number" || !Number.isFinite(val)) return null;
+        return val;
+      } catch {
+        return null;
+      }
+    }
+
+    function updateScreen() {
+      exprEl.textContent = formatDisplayExpr(expr);
+      if (!expr) {
+        resultEl.textContent = "0";
+        return;
+      }
+      const preview = safeEval(expr);
+      if (preview !== null) {
+        resultEl.textContent = formatNum(preview);
+      } else if (!justEvaluated) {
+        resultEl.textContent = formatDisplayExpr(expr);
+      }
+    }
+
+    function pushInput(ch) {
+      copyNoticeEl.textContent = "";
+
+      if (ch === "(" || ch === ")") {
+        if (justEvaluated && ch === "(") {
+          expr = "(";
+          justEvaluated = false;
+        } else {
+          expr += ch;
+          justEvaluated = false;
+        }
+        updateScreen();
+        return;
+      }
+
+      if (ch === "**") {
+        if (!expr) return;
+        if (expr.endsWith("**")) return;
+        const last = expr[expr.length - 1];
+        if (OPS.includes(last)) {
+          expr = expr.slice(0, -1) + "**";
+        } else {
+          expr += "**";
+        }
+        justEvaluated = false;
+        updateScreen();
+        return;
+      }
+
+      if (OPS.includes(ch)) {
+        if (!expr) {
+          if (ch === "-") expr = "-";
+          justEvaluated = false;
+          updateScreen();
+          return;
+        }
+        if (expr.endsWith("**")) {
+          expr = expr.slice(0, -2) + ch;
+          justEvaluated = false;
+          updateScreen();
+          return;
+        }
+        const last = expr[expr.length - 1];
+        if (OPS.includes(last)) {
+          expr = expr.slice(0, -1) + ch;
+        } else {
+          expr += ch;
+        }
+        justEvaluated = false;
+        updateScreen();
+        return;
+      }
+
+      if (ch === ".") {
+        const parts = expr.split(/[+\-*/()]/);
+        const cur = parts[parts.length - 1] || "";
+        if (cur.includes(".")) return;
+        expr += cur === "" ? "0." : ".";
+        justEvaluated = false;
+        updateScreen();
+        return;
+      }
+
+      if (justEvaluated) {
+        expr = ch;
+        justEvaluated = false;
+      } else {
+        expr += ch;
+      }
+      updateScreen();
+    }
+
+    function applyPercent() {
+      if (!expr) return;
+      const val = safeEval(expr);
+      if (val === null) return;
+      const pctVal = formatNum(val / 100);
+      expr = pctVal;
+      justEvaluated = true;
+      exprEl.textContent = formatDisplayExpr(expr) + " (%)";
+      resultEl.textContent = pctVal;
+    }
+
+    function applySqrt() {
+      if (!expr) return;
+      const val = safeEval(expr);
+      if (val === null || val < 0) {
+        resultEl.textContent = "Error";
+        return;
+      }
+      const rootStr = formatNum(Math.sqrt(val));
+      const disp = `√(${formatDisplayExpr(expr)})`;
+      pushHistoryItem(disp, rootStr);
+      exprEl.textContent = disp + " =";
+      resultEl.textContent = rootStr;
+      expr = rootStr;
+      justEvaluated = true;
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HIST_KEY, JSON.stringify(historyItems.slice(-30)));
+      } catch {}
+    }
+
+    function pushHistoryItem(eStr, rStr) {
+      historyItems.push({ e: eStr, r: rStr });
+      if (historyItems.length > 30) historyItems.shift();
+      saveHistory();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (!historyItems.length) {
+        historyListEl.innerHTML = '<div class="hist-item" style="cursor:default;">Belum ada riwayat perhitungan.</div>';
+        return;
+      }
+      historyListEl.innerHTML = historyItems
+        .slice()
+        .reverse()
+        .map((item) => {
+          const safeE = String(item.e).replace(/</g, "&lt;");
+          const safeR = String(item.r).replace(/</g, "&lt;");
+          return `<div class="hist-item" data-val="${safeR}">${safeE}<strong>= ${safeR}</strong></div>`;
+        })
+        .join("");
+    }
+
+    function evaluateNow() {
+      if (!expr) return;
+      const val = safeEval(expr);
+      if (val === null) {
+        resultEl.textContent = "Error";
+        return;
+      }
+      const resStr = formatNum(val);
+      const dispExpr = formatDisplayExpr(expr);
+      pushHistoryItem(dispExpr, resStr);
+
+      exprEl.textContent = dispExpr + " =";
+      resultEl.textContent = resStr;
+      expr = resStr;
+      justEvaluated = true;
+    }
+
+    document.querySelector(".calc").addEventListener("click", (e) => {
+      const btn = e.target.closest("button.key");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const val = btn.dataset.val;
+
+      if (action === "clear") {
+        expr = "";
+        justEvaluated = false;
+        copyNoticeEl.textContent = "";
+        updateScreen();
+      } else if (action === "del") {
+        expr = expr.endsWith("**") ? expr.slice(0, -2) : expr.slice(0, -1);
+        justEvaluated = false;
+        updateScreen();
+      } else if (action === "pct") {
+        applyPercent();
+      } else if (action === "sqrt") {
+        applySqrt();
+      } else if (action === "eq") {
+        evaluateNow();
+      } else if (val !== undefined) {
+        pushInput(val);
+      }
+    });
+
+    toggleHistBtn.addEventListener("click", () => {
+      const open = historyBoxEl.classList.toggle("show");
+      toggleHistBtn.classList.toggle("active", open);
+    });
+
+    clearHistBtn.addEventListener("click", () => {
+      historyItems = [];
+      saveHistory();
+      renderHistory();
+    });
+
+    historyListEl.addEventListener("click", (e) => {
+      const row = e.target.closest(".hist-item[data-val]");
+      if (!row) return;
+      expr = row.dataset.val;
+      justEvaluated = true;
+      updateScreen();
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const txt = resultEl.textContent.trim();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(txt);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        copyNoticeEl.textContent = `Tersalin: ${txt}`;
+      } catch {
+        copyNoticeEl.textContent = "Gagal menyalin hasil.";
+      }
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
